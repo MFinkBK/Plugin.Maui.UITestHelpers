@@ -59,7 +59,9 @@ Automation, without WinAppDriver. It replaces the deprecated `appium-windows-dri
 work with Appium 4. Install it with `appium driver install --source=npm appium-wincore-driver@3`
 for Appium 3, or `appium driver install wincore` for Appium 4. WinCore only finds app windows that
 have a title, so give your app's main window one, e.g. in `App.CreateWindow()`:
-`new Window(new AppShell()) { Title = "My App" }`.
+`new Window(new AppShell()) { Title = "My App" }`. WinCore supports mouse pointers but no touch, so
+on Windows, taps, swipes and other gestures at coordinates use the mouse, and pinch-to-zoom isn't
+supported.
 
 ## REPL
 
