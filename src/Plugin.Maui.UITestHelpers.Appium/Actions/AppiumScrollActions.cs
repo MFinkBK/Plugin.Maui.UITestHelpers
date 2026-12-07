@@ -210,7 +210,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			int endX = (int)(position.X + (size.Width * swipePercentage));
 			int endY = startY;
 
-			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(PointerKind.Touch);
+			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(AppiumApp.GetPointerKind(driver));
 			var scrollSequence = new ActionSequence(touchDevice, 0);
 			scrollSequence.AddAction(touchDevice.CreatePointerMove(CoordinateOrigin.Viewport, startX, startY, TimeSpan.Zero));
 			scrollSequence.AddAction(touchDevice.CreatePointerDown(PointerButton.TouchContact));
@@ -231,7 +231,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			int endX = startX;
 			int endY = (int)(position.Y + (size.Height * 0.05));
 
-			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(PointerKind.Touch);
+			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(AppiumApp.GetPointerKind(driver));
 			var scrollSequence = new ActionSequence(touchDevice, 0);
 			scrollSequence.AddAction(touchDevice.CreatePointerMove(CoordinateOrigin.Viewport, startX, startY, TimeSpan.Zero));
 			scrollSequence.AddAction(touchDevice.CreatePointerDown(PointerButton.TouchContact));
@@ -252,7 +252,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			int endX = (int)(position.X + (size.Width * 0.05));
 			int endY = startY;
 
-			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(PointerKind.Touch);
+			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(AppiumApp.GetPointerKind(driver));
 			var scrollSequence = new ActionSequence(touchDevice, 0);
 			scrollSequence.AddAction(touchDevice.CreatePointerMove(CoordinateOrigin.Viewport, startX, startY, TimeSpan.Zero));
 			scrollSequence.AddAction(touchDevice.CreatePointerDown(PointerButton.TouchContact));
@@ -273,7 +273,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			int endX = startX;
 			int endY = (int)(position.Y + (size.Height * swipePercentage));
 
-			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(PointerKind.Touch);
+			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(AppiumApp.GetPointerKind(driver));
 			var scrollSequence = new ActionSequence(touchDevice, 0);
 			scrollSequence.AddAction(touchDevice.CreatePointerMove(CoordinateOrigin.Viewport, startX, startY, TimeSpan.Zero));
 			scrollSequence.AddAction(touchDevice.CreatePointerDown(PointerButton.TouchContact));

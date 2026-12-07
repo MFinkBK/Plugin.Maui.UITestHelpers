@@ -40,6 +40,18 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		public virtual IUIElementQueryable Query => new AppiumQueryable(this);
 		public IConfig Config => _config;
 		public AppiumDriver Driver => _driver;
+
+		/// <summary>
+		/// Returns the pointer type for taps, swipes and other gestures at coordinates: touch, except for the Windows
+		/// WinCore driver, which supports mouse, keyboard and wheel input, but no touch or pen pointers.
+		/// </summary>
+		/// <param name="driver">The driver that performs the gesture.</param>
+		/// <returns>The pointer type.</returns>
+		internal static OpenQA.Selenium.Interactions.PointerKind GetPointerKind(AppiumDriver driver) =>
+			driver is OpenQA.Selenium.Appium.Windows.WincoreDriver
+				? OpenQA.Selenium.Interactions.PointerKind.Mouse
+				: OpenQA.Selenium.Interactions.PointerKind.Touch;
+
 		public ICommandExecution CommandExecutor => _commandExecutor;
 		public string ElementTree => _driver.PageSource;
 
