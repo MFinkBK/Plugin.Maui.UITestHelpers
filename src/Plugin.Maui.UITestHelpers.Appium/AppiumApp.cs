@@ -137,8 +137,8 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		/// Returns the XPath that finds elements by their displayed text. The attribute that
 		/// contains the text differs per platform: Android (UiAutomator2) uses "text" and the
 		/// content description ("content-desc", e.g. of toolbar items and image buttons), iOS
-		/// (XCUITest) uses "label" and "value", Windows (UI Automation) uses "Name". Like on iOS,
-		/// the accessibility label is included.
+		/// (XCUITest) uses "label" and "value", Mac Catalyst (Mac2) uses "title", "label" and "value",
+		/// Windows (UI Automation) uses "Name". Like on iOS, the accessibility label is included.
 		/// </summary>
 		/// <param name="text">Text to search for.</param>
 		/// <returns>XPath expression.</returns>
@@ -150,6 +150,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			{
 				AndroidDriver => $"//*[@text={literal} or @content-desc={literal}]",
 				IOSDriver => $"//*[@label={literal} or @value={literal}]",
+				MacDriver => $"//*[@title={literal} or @label={literal} or @value={literal}]",
 				WincoreDriver => $"//*[@Name={literal}]",
 				_ => $"//*[@text={literal}]",
 			};
