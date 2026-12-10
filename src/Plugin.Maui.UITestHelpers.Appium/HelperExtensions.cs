@@ -155,6 +155,58 @@ namespace Plugin.Maui.UITestHelpers.Appium
             return AppiumQuery.ByXPath($"({GetXPath(query, nameof(Index))})[{index + 1}]");
         }
 
+        /// <summary>
+        /// Returns a query for the siblings of the elements matched by the query, i.e. the other children of their parent
+        /// element, optionally only those of the given element type. Equivalent of Xamarin.UITest's <c>Sibling()</c>,
+        /// e.g. to find the picker next to a label: <c>app.Marked("Payment method").Sibling("android.widget.Spinner")</c>.
+        /// </summary>
+        /// <remarks>
+        /// The siblings are returned in document order. The matched elements themselves are never included, even when
+        /// several of them are siblings of each other. The element type is the element's tag in the page source, see
+        /// <see cref="Child(IQuery, string?)"/>. The element tree differs per platform: layouts that aren't part of the
+        /// accessibility tree (often on Windows) don't count as parents, so there can be more siblings.
+        /// Works with XPath queries whose paths are absolute, e.g. from <see cref="Marked"/> or <c>//x</c>, also combined
+        /// ones whose further parts are relative XPath expressions, e.g. <c>.//x</c>. Queries starting with a relative
+        /// path or a function aren't supported: the matched elements are excluded with a condition that evaluates the
+        /// query again, from each sibling, which only finds the same elements for absolute paths.
+        /// </remarks>
+        /// <param name="query">An XPath query with absolute paths, e.g. from <see cref="Marked"/> or <see cref="AppiumQuery.ByXPath"/>.</param>
+        /// <param name="elementType">The element type of the siblings, or <c>null</c> for siblings of any type.</param>
+        /// <returns>The query for the siblings.</returns>
+        /// <exception cref="NotSupportedException">Thrown when the query isn't an XPath query with absolute paths.</exception>
+        public static IQuery Sibling(this IQuery query, string? elementType = null)
+        {
+            if (query is not AppiumQuery appiumQuery || !appiumQuery.TryGetAbsoluteXPath(out string? matched))
+            {
+                throw new NotSupportedException(
+                    $"{nameof(Sibling)} is only supported for XPath queries with absolute paths, e.g. from Marked() or AppiumQuery.ByXPath(\"//x\"); in a combined query, further parts must be relative XPath expressions, e.g. './/x'");
+            }
+
+            string step = string.IsNullOrWhiteSpace(elementType) ? "*" : elementType;
+
+            // the children of the matched elements' parents, without the matched elements: XPath 1.0 has no set
+            // difference, so a child is kept when adding it to the matched elements increases their count
+            return AppiumQuery.ByXPath($"(({matched})/../{step})[count(. | {matched}) != count({matched})]");
+        }
+
+        /// <summary>
+        /// Returns a query for the sibling at the given index, counting the siblings of all matched elements together in
+        /// document order, e.g. the value element next to a label: <c>app.Marked("Total").Sibling(0)</c>. Equivalent of
+        /// Xamarin.UITest's <c>Sibling(int)</c>; the same as <c>Sibling().Index(index)</c>.
+        /// </summary>
+        /// <remarks>
+        /// See <see cref="Sibling(IQuery, string?)"/> for the supported queries.
+        /// </remarks>
+        /// <param name="query">An XPath query with absolute paths, e.g. from <see cref="Marked"/> or <see cref="AppiumQuery.ByXPath"/>.</param>
+        /// <param name="index">The 0-based index of the sibling.</param>
+        /// <returns>The query for the sibling.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the index is negative.</exception>
+        /// <exception cref="NotSupportedException">Thrown when the query isn't an XPath query with absolute paths.</exception>
+        public static IQuery Sibling(this IQuery query, int index)
+        {
+            return query.Sibling().Index(index);
+        }
+
         static string GetXPath(IQuery query, string methodName)
         {
             if (query is not AppiumQuery appiumQuery || !appiumQuery.TryGetXPath(out string? xpath))

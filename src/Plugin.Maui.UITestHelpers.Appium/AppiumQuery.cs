@@ -138,6 +138,39 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		}
 
 		/// <summary>
+		/// Returns this query as an XPath expression like <see cref="TryGetXPath"/>, but only when the expression finds the
+		/// same elements from any context node, i.e. when all paths of its first part are absolute. Such an expression can
+		/// be used within a condition, e.g. to exclude the matched elements from their siblings; a relative path would be
+		/// evaluated from the node the condition is tested on instead.
+		/// </summary>
+		/// <param name="xpath">The XPath expression.</param>
+		/// <returns><c>true</c> when the query is an XPath query whose first part has only absolute paths.</returns>
+		internal bool TryGetAbsoluteXPath([NotNullWhen(true)] out string? xpath)
+		{
+			string firstPart = _queryStr.Split(QuerySeparatorToken)[0];
+			int separatorIndex = firstPart.IndexOf('=');
+			bool absolute = separatorIndex > 0 && SplitTopLevelUnion(Uri.UnescapeDataString(firstPart.Substring(separatorIndex + 1)))
+				.All(IsAbsolute);
+
+			if (!absolute || !TryGetXPath(out xpath))
+			{
+				xpath = null;
+				return false;
+			}
+
+			return true;
+		}
+
+		/// <summary>
+		/// Whether an operand is an absolute path, also one already anchored at the root, e.g. by another relational query.
+		/// </summary>
+		static bool IsAbsolute(string operand)
+		{
+			string path = operand.TrimStart().TrimStart('(').TrimStart();
+			return path.StartsWith('/') || path.StartsWith(RootPath, StringComparison.Ordinal);
+		}
+
+		/// <summary>
 		/// Anchors the absolute paths of the XPath at the root of the tree (<c>//x</c> becomes
 		/// <c>ancestor-or-self::node()[last()]//x</c>): the Mac2 driver evaluates queries against the root element instead
 		/// of a document, where absolute paths fail with "XQueryError:6 - invalid type", and only makes a leading <c>/</c>

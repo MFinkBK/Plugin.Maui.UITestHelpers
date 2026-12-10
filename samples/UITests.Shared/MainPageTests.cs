@@ -330,6 +330,67 @@ public class MainPageTests : BaseTest
         Assert.That(GetAutomationId(secondCheckBox), Is.EqualTo("CB2"));
     }
 
+    [Test]
+    public void Sibling_FindsOtherCheckBox()
+    {
+        // Arrange
+        App.WaitForElement("CB1");
+
+        // Act: the two check boxes are children of the same HorizontalStackLayout
+        var siblings = App.FindElements(App.Marked("CB1").Sibling());
+
+        // Assert
+        var automationIds = siblings.Select(GetAutomationId).ToList();
+        Assert.That(automationIds, Does.Contain("CB2"), "the other check box must be a sibling");
+        Assert.That(automationIds, Does.Not.Contain("CB1"), "the element itself must not be a sibling");
+    }
+
+    [Test]
+    public void Sibling_Index_ReturnsOtherCheckBox()
+    {
+        if (App is not AppiumAndroidApp && App is not AppiumIOSApp)
+        {
+            // on Windows and Mac the layouts aren't part of the element tree, so the check boxes have more siblings
+            Assert.Ignore("The sample's check boxes only have a single sibling on Android and iOS");
+        }
+
+        // Arrange
+        App.WaitForElement("CB1");
+
+        // Act: CB1's only sibling is CB2
+        var sibling = App.WaitForElement(App.Marked("CB1").Sibling(0));
+
+        // Assert
+        Assert.That(GetAutomationId(sibling), Is.EqualTo("CB2"));
+    }
+
+    [Test]
+    public void Sibling_MatchesAreSiblings_ExcludesMatches()
+    {
+        string checkBoxClass = App switch
+        {
+            AppiumAndroidApp => "android.widget.CheckBox",
+            AppiumWindowsApp => "CheckBox",
+            _ => string.Empty,
+        };
+
+        if (checkBoxClass.Length == 0)
+        {
+            Assert.Ignore("The check box class of this platform isn't known in this test");
+        }
+
+        // Arrange
+        App.WaitForElement("CB1");
+
+        // Act: the query matches both check boxes, which are siblings of each other
+        var checkBoxes = AppiumQuery.ByXPath($"//{checkBoxClass}");
+        var siblingCheckBoxes = App.FindElements(checkBoxes.Sibling(checkBoxClass));
+
+        // Assert
+        Assert.That(App.FindElements(checkBoxes), Has.Count.EqualTo(2), "the query must match both check boxes");
+        Assert.That(siblingCheckBoxes, Is.Empty, "the matched check boxes must not be returned as siblings");
+    }
+
     /// <summary>
     /// Returns a query for the parent of the element with the given AutomationId: the element that has it as a
     /// direct child.

@@ -9,8 +9,9 @@ namespace Plugin.Maui.UITestHelpers.Appium.Tests;
 
 /// <summary>
 /// Tests for the relational query modifiers <see cref="HelperExtensions.Child(IQuery, string?)"/>,
-/// <see cref="HelperExtensions.Child(IQuery, int)"/>, <see cref="HelperExtensions.Parent"/> and
-/// <see cref="HelperExtensions.Index"/>: the generated XPath is evaluated against page sources in the shape of the
+/// <see cref="HelperExtensions.Child(IQuery, int)"/>, <see cref="HelperExtensions.Parent"/>,
+/// <see cref="HelperExtensions.Index"/>, <see cref="HelperExtensions.Sibling(IQuery, string?)"/> and
+/// <see cref="HelperExtensions.Sibling(IQuery, int)"/>: the generated XPath is evaluated against page sources in the shape of the
 /// Appium drivers' page sources, and compared with the original query.
 /// </summary>
 public class RelationalQueryTests
@@ -276,6 +277,107 @@ public class RelationalQueryTests
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => AppiumQuery.ByXPath("//x").Index(-1));
         Assert.Throws<ArgumentOutOfRangeException>(() => AppiumQuery.ByXPath("//x").Child(-1));
+    }
+
+    [TestCase(AndroidPage)]
+    [TestCase(IOSPage)]
+    [TestCase(WindowsPage)]
+    [TestCase(MacPage)]
+    public void Sibling_ReturnsOtherCheckBoxButNotTheElement(string page)
+    {
+        var siblings = Evaluate(page, AppiumQuery.ByXPath($"//*[{IdCondition("CB1")}]").Sibling());
+
+        Assert.That(siblings, Does.Contain("CB2"));
+        Assert.That(siblings, Does.Not.Contain("CB1"));
+    }
+
+    [Test]
+    public void Sibling_MatchesAreSiblingsOfEachOther_ExcludesTheMatches()
+    {
+        var checkBoxes = AppiumQuery.ByXPath("//android.widget.CheckBox");
+
+        Assert.That(Evaluate(AndroidPage, checkBoxes.Sibling()), Is.Empty, "the check boxes are only siblings of each other");
+        Assert.That(Evaluate(WindowsPage, AppiumQuery.ByXPath("//CheckBox").Sibling()), Is.EqualTo(new[] { "Total" }));
+        Assert.That(Evaluate(WindowsPage, AppiumQuery.ByXPath("//CheckBox").Sibling("CheckBox")), Is.Empty);
+    }
+
+    [Test]
+    public void Sibling_ElementType_And_Index()
+    {
+        var total = AppiumQuery.ByXPath("//*[@text='Total']");
+
+        Assert.That(Evaluate(AndroidPage, total.Sibling("android.widget.TextView")), Is.EqualTo(new[] { "42" }));
+        Assert.That(Evaluate(AndroidPage, total.Sibling("android.widget.CheckBox")), Is.Empty);
+        Assert.That(Evaluate(AndroidPage, total.Sibling(0)), Is.EqualTo(new[] { "42" }));
+        Assert.That(Evaluate(AndroidPage, total.Sibling(1)), Is.Empty);
+        Assert.Throws<ArgumentOutOfRangeException>(() => total.Sibling(-1));
+    }
+
+    [Test]
+    public void Sibling_Nested_And_AfterParent()
+    {
+        var checkBox = AppiumQuery.ByXPath($"//*[{IdCondition("CB1")}]");
+
+        Assert.That(Evaluate(AndroidPage, checkBox.Sibling().Sibling()), Is.EqualTo(new[] { "CB1" }));
+        Assert.That(Evaluate(AndroidPage, checkBox.Parent().Sibling().Child()), Is.EqualTo(new[] { "Total", "42" }));
+        Assert.That(Evaluate(MacPage, AppiumQuery.ByXPath("//*[@identifier='CB1']").Sibling().Sibling()), Is.EqualTo(new[] { "CB1" }));
+    }
+
+    [Test]
+    public void Sibling_CombinedQuery_And_Union()
+    {
+        IQuery scrollView = AppiumQuery.ByXPath("//android.widget.ScrollView");
+        var checkBoxInScrollView = scrollView.ByXPath($".//*[{IdCondition("CB1")}]");
+        var union = AppiumQuery.ByXPath($"//*[{IdCondition("CB1")}] | //*[@text='Total']");
+
+        Assert.That(Evaluate(AndroidPage, checkBoxInScrollView.Sibling()), Is.EqualTo(new[] { "CB2" }));
+        Assert.That(Evaluate(AndroidPage, union.Sibling()), Is.EqualTo(new[] { "CB2", "42" }));
+    }
+
+    [Test]
+    public void Sibling_WithinAnElement_FindsTheSameSiblings()
+    {
+        // an absolute query searches the whole tree, also when run within an element
+        var sibling = AppiumQuery.ByXPath("//item[@name='a1']").Sibling();
+
+        Assert.That(Evaluate(PanelsPage, sibling, within: "//panel[@name='panel2']"),
+            Is.EqualTo(Evaluate(PanelsPage, sibling)).And.EqualTo(new[] { "a2" }));
+    }
+
+    static IEnumerable<TestCaseData> QueriesNotSupportedBySibling()
+    {
+        yield return new TestCaseData(AppiumQuery.ByXPath(".//group")).SetName("{m}(relative path)");
+        yield return new TestCaseData(AppiumQuery.ByXPath("group/item")).SetName("{m}(relative path without dot)");
+        yield return new TestCaseData(AppiumQuery.ByXPath("id('target')")).SetName("{m}(function)");
+        yield return new TestCaseData(AppiumQuery.ByXPath("//item | .//group")).SetName("{m}(union with a relative path)");
+        yield return new TestCaseData(AppiumQuery.ByXPath(".//group").Child()).SetName("{m}(relational query of a relative path)");
+        yield return new TestCaseData(AppiumQuery.ById("CB1")).SetName("{m}(ById)");
+    }
+
+    [TestCaseSource(nameof(QueriesNotSupportedBySibling))]
+    public void Sibling_QueryWithoutAbsolutePaths_IsNotSupported(IQuery query)
+    {
+        // the matched elements are excluded with a condition evaluated from each sibling, which only works for absolute paths
+        Assert.Throws<NotSupportedException>(() => query.Sibling());
+        Assert.Throws<NotSupportedException>(() => query.Sibling(0));
+    }
+
+    [Test]
+    public void Sibling_GeneratedXPath_HasNoAbsolutePath()
+    {
+        var queries = new IQuery[]
+        {
+            AppiumQuery.ByXPath("//*[@identifier='CB1'] | //*[@identifier='CB2']").Sibling(),
+            AppiumQuery.ByXPath("(//XCUIElementTypeCheckBox)[1]").Sibling(0),
+            AppiumQuery.ByXPath("//*[@identifier='CB1']").Sibling().Sibling(),
+        };
+
+        foreach (var query in queries)
+        {
+            Assert.That(AbsolutePath.IsMatch(GetXPath(query)), Is.False, GetXPath(query));
+        }
+
+        Assert.That(Evaluate(MacPage, queries[1]), Is.EqualTo(new[] { "CB2" }));
     }
 
     // the AutomationId of the element, in the attribute each platform uses for it
