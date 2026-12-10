@@ -70,7 +70,7 @@ jobs:
 
     - name: Install Appium
       run: |
-        npm install -g appium@3
+        npm install -g appium@4
         appium driver install uiautomator2
 
     - name: Run UI Tests

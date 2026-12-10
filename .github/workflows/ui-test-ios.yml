@@ -56,7 +56,7 @@ jobs:
 
     - name: Install Appium
       run: |
-        npm install -g appium@3
+        npm install -g appium@4
         appium driver install xcuitest
 
     - name: Install App
