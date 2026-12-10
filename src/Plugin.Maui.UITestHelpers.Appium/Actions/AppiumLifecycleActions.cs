@@ -64,7 +64,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 					{ "bundleId", _app.GetAppId() },
 				});
 			}
-			else if (_app.Driver is WindowsDriver windowsDriver)
+			else if (_app.Driver is WincoreDriver windowsDriver)
 			{
 				// Appium driver removed the LaunchApp method in 5.0.0, so we need to use the executeScript method instead
 				// Currently the appium-windows-driver reports the following commands as compatible:
@@ -85,7 +85,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			if (_app?.Driver is null)
 				return CommandResponse.FailedEmptyResponse;
 
-			if (_app.Driver is WindowsDriver wd)
+			if (_app.Driver is WincoreDriver wd)
 			{
 				wd.SwitchTo().Window(wd.WindowHandles.First());
 			}
@@ -148,7 +148,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 						{ "bundleId", _app.GetAppId() },
 					});
 				}
-				else if (_app.Driver is WindowsDriver windowsDriver)
+				else if (_app.Driver is WincoreDriver windowsDriver)
 				{
 					windowsDriver.ExecuteScript("windows: closeApp", ImmutableDictionary<string, object>.Empty);
 				}

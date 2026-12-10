@@ -138,7 +138,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			{
 				AndroidDriver => $"//*[@text={literal} or @content-desc={literal}]",
 				IOSDriver => $"//*[@label={literal} or @value={literal}]",
-				WindowsDriver => $"//*[@Name={literal}]",
+				WincoreDriver => $"//*[@Name={literal}]",
 				_ => $"//*[@text={literal}]",
 			};
 		}
@@ -181,7 +181,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 					return $"//*[@name={literal} or @label={literal} or @value={literal}]";
 				case MacDriver:
 					return $"//*[@identifier={literal} or @label={literal} or @title={literal} or @value={literal}]";
-				case WindowsDriver:
+				case WincoreDriver:
 					return $"//*[@AutomationId={literal} or @Name={literal}]";
 				default:
 					return GetTextXPath(marked);
