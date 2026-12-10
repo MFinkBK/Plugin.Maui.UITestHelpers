@@ -39,7 +39,7 @@ jobs:
     - name: Install Appium
       run: |
         npm install -g appium@4
-        appium driver install --source=npm wincore
+        appium driver install wincore
 
     - name: Run UI Tests
       run: |
