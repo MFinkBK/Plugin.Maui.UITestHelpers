@@ -54,6 +54,13 @@ public void RestartApp() => App.ResetApp();
 of a test: if the app is closed when the test finishes, `UITestBase` treats it as a crash and fails
 the test.
 
+On Windows, the library uses the Appium WinCore driver, which automates apps directly through UI
+Automation, without WinAppDriver. It replaces the deprecated `appium-windows-driver`, which doesn't
+work with Appium 4. Install it with `appium driver install --source=npm appium-wincore-driver@3`
+for Appium 3, or `appium driver install wincore` for Appium 4. WinCore only finds app windows that
+have a title, so give your app's main window one, e.g. in `App.CreateWindow()`:
+`new Window(new AppShell()) { Title = "My App" }`.
+
 ## REPL
 
 Call `App.Repl()` from a test to pause it and open an interactive prompt that is connected to your running app. Anything you type is C#, with `app` being the app, so you can try `app.Tap("CounterBtn")` or look at the screen with `tree`, and `copy` what worked into your test. It works on every platform Appium does.
@@ -97,7 +104,7 @@ See the driver documentation for the available capabilities, for example the
 
 ## Testing webview content
 
-On Android and iOS you can interact with the content of a `WebView` (or a Blazor Hybrid
+On Android, iOS and Windows you can interact with the content of a `WebView` (or a Blazor Hybrid
 `BlazorWebView`) by switching to its webview context:
 
 ```csharp
@@ -112,7 +119,9 @@ For Appium to find the webview, your app has to make it debuggable: on Android c
 `Inspectable = true` on the `WKWebView` (see the sample's `MauiProgram.cs`). Only do this in
 builds you test, not in production builds. On Android, Appium also needs a Chromedriver that
 matches the WebView version on the device, for example by starting Appium with
-`--allow-insecure uiautomator2:chromedriver_autodownload`.
+`--allow-insecure uiautomator2:chromedriver_autodownload`. On Windows, nothing is needed in the
+app: the WinCore driver opens the WebView2 remote debugging port of the app it launches, and
+downloads a matching Microsoft Edge WebDriver when switching to the webview context.
 
 To find HTML elements and their position on the screen, use `QueryWebViewCss()` or
 `QueryWebViewXPath()`. They switch to the webview context and back themselves, and return the

@@ -2521,6 +2521,8 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		/// AppId (e.g. <c>WEBVIEW_com.mycompany.myapp</c> on Android), the most recently created page of an iOS app
 		/// (e.g. <c>WEBVIEW_501.2</c> rather than <c>WEBVIEW_501.1</c>), otherwise the first webview context.
 		/// Use <see cref="SwitchContextToNative"/> to switch back to the native context.
+		/// On Windows, the WinCore driver offers the pages of WebView2 controls as webview contexts; it opens the
+		/// remote debugging port of the app it launches and provides a matching Microsoft Edge WebDriver itself.
 		/// </remarks>
 		/// <param name="app">Represents the main gateway to interact with an app.</param>
 		/// <param name="timeout">How long to wait for a webview context to become available. Defaults to 15 seconds.</param>
@@ -2651,21 +2653,24 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		/// e.g. to wait until a webview is shown: <c>app.WaitForElement(app.WebView())</c>.
 		/// </summary>
 		/// <remarks>
-		/// The query matches the platform's webview class: <c>android.webkit.WebView</c> on Android and
-		/// <c>XCUIElementTypeWebView</c> on iOS. Only the outermost element counts: the content of a webview
-		/// can be reported as a nested element of the same class, e.g. the root of the web page on Android. Use
-		/// the query instead of the webview's AutomationId, which isn't exposed on Android.
+		/// The query matches the platform's webview class: <c>android.webkit.WebView</c> on Android,
+		/// <c>XCUIElementTypeWebView</c> on iOS, and on Windows the window into which WebView2 renders the web page
+		/// (<c>Chrome_RenderWidgetHostHWND</c>), whose bounds are the webview's content area. Only the outermost
+		/// element counts: the content of a webview can be reported as a nested element of the same class, e.g. the
+		/// root of the web page on Android. Use the query instead of the webview's AutomationId, which isn't exposed
+		/// on Android.
 		/// </remarks>
 		/// <param name="app">Represents the main gateway to interact with an app.</param>
 		/// <returns>The query, to be used with the methods taking an <see cref="IQuery"/>.</returns>
-		/// <exception cref="NotSupportedException">Thrown on platforms other than Android and iOS.</exception>
+		/// <exception cref="NotSupportedException">Thrown on platforms other than Android, iOS and Windows.</exception>
 		public static IQuery WebView(this IApp app)
 		{
 			return app switch
 			{
 				AppiumAndroidApp => AppiumQuery.ByXPath("//android.webkit.WebView[not(ancestor::android.webkit.WebView)]"),
 				AppiumIOSApp => AppiumQuery.ByXPath("//XCUIElementTypeWebView[not(ancestor::XCUIElementTypeWebView)]"),
-				AppiumApp => throw new NotSupportedException("WebView is only supported on Android and iOS"),
+				AppiumWindowsApp => AppiumQuery.ByXPath("//*[@ClassName='Chrome_RenderWidgetHostHWND']"),
+				AppiumApp => throw new NotSupportedException("WebView is only supported on Android, iOS and Windows"),
 				_ => throw new InvalidOperationException($"WebView is only supported on AppiumApp"),
 			};
 		}
@@ -2685,7 +2690,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		/// <c>visibility: hidden</c>) are skipped, unless <paramref name="includeHidden"/> is set. Elements that
 		/// are rendered but scrolled out of view are returned, with bounds outside of the webview, as in
 		/// Xamarin.UITest; scroll them into view before tapping them.
-		/// Supported on Android and iOS; the webview must be debuggable, see
+		/// Supported on Android, iOS and Windows; the webview must be debuggable, see
 		/// <see cref="SwitchContextToWebview"/>.
 		/// </remarks>
 		/// <param name="app">Represents the main gateway to interact with an app.</param>
@@ -2694,7 +2699,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		/// bounds are empty.</param>
 		/// <returns>The matching elements in document order; an empty list when there's no webview
 		/// or no webview context.</returns>
-		/// <exception cref="NotSupportedException">Thrown on platforms other than Android and iOS, or when there
+		/// <exception cref="NotSupportedException">Thrown on platforms other than Android, iOS and Windows, or when there
 		/// are several webviews on screen.</exception>
 		public static IReadOnlyList<WebViewElement> QueryWebViewCss(this IApp app, string cssSelector, bool includeHidden = false)
 		{
@@ -2717,7 +2722,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		/// bounds are empty.</param>
 		/// <returns>The matching elements in document order; an empty list when there's no webview
 		/// or no webview context.</returns>
-		/// <exception cref="NotSupportedException">Thrown on platforms other than Android and iOS, or when there
+		/// <exception cref="NotSupportedException">Thrown on platforms other than Android, iOS and Windows, or when there
 		/// are several webviews on screen.</exception>
 		public static IReadOnlyList<WebViewElement> QueryWebViewXPath(this IApp app, string xpath, bool includeHidden = false)
 		{
@@ -2765,9 +2770,9 @@ namespace Plugin.Maui.UITestHelpers.Appium
 				throw new InvalidOperationException($"QueryWebView is only supported on AppiumApp");
 			}
 
-			if (app is not (AppiumAndroidApp or AppiumIOSApp))
+			if (app is not (AppiumAndroidApp or AppiumIOSApp or AppiumWindowsApp))
 			{
-				throw new NotSupportedException("Querying webview content is only supported on Android and iOS");
+				throw new NotSupportedException("Querying webview content is only supported on Android, iOS and Windows");
 			}
 
 			var driver = appiumApp.Driver;
@@ -2832,7 +2837,8 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			using var document = System.Text.Json.JsonDocument.Parse(json);
 			var root = document.RootElement;
 
-			// Android uses device pixels, iOS uses points, which equal CSS pixels at zoom scale 1
+			// Android and Windows use device pixels (CSS pixels times the device pixel ratio, which includes the
+			// display scaling on Windows), iOS uses points, which equal CSS pixels at zoom scale 1
 			double scale = root.GetProperty("scale").GetDouble();
 			double factor = (isIOS ? 1.0 : root.GetProperty("dpr").GetDouble()) * scale;
 			double offsetX = root.GetProperty("offsetX").GetDouble();
